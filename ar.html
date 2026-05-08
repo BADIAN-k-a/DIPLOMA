@@ -36,92 +36,128 @@
         init()
 
         function init() {
-    scene = new THREE.Scene()
+            scene = new THREE.Scene()
 
-    camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 20)
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 20)
 
-    const light = new THREE.HemisphereLight(0xffffff, 0xbbbbff, 2)
-    scene.add(light)
+            const light = new THREE.HemisphereLight(0xffffff, 0xbbbbff, 2)
+            scene.add(light)
 
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    renderer.setSize(window.innerWidth, window.innerHeight)
-    renderer.xr.enabled = true
-    renderer.setAnimationLoop(render)
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+            renderer.setSize(window.innerWidth, window.innerHeight)
+            renderer.xr.enabled = true
+            renderer.setAnimationLoop(render)
 
-    document.body.style.margin = '0'
-    document.body.style.overflow = 'hidden'
-    document.body.style.background = '#111'
+            document.body.style.margin = '0'
+            document.body.style.overflow = 'hidden'
+            document.body.style.backgroundColor = '#111'
 
-    document.body.appendChild(renderer.domElement)
+            document.body.appendChild(renderer.domElement)
 
-    const arButton = ARButton.createButton(renderer, { requiredFeatures: ['hit-test'] })
+            const arButton = ARButton.createButton(renderer, { requiredFeatures: ['hit-test'] })
 
-    const isProbablyInfoMessage = arButton.tagName !== 'BUTTON'
+            arButton.style.position = 'fixed'
+            arButton.style.left = '50%'
+            arButton.style.bottom = '32px'
+            arButton.style.transform = 'translateX(-50%)'
+            arButton.style.padding = '18px 34px'
+            arButton.style.fontSize = '22px'
+            arButton.style.fontWeight = '800'
+            arButton.style.fontFamily = 'Arial, sans-serif'
+            arButton.style.borderRadius = '16px'
+            arButton.style.border = '2px solid rgba(255,255,255,0.95)'
+            arButton.style.background = 'rgba(255,255,255,0.98)'
+            arButton.style.color = '#111'
+            arButton.style.boxShadow = '0 10px 28px rgba(0,0,0,0.4)'
+            arButton.style.zIndex = '20'
+            arButton.style.opacity = '1'
+            arButton.style.textAlign = 'center'
+            arButton.style.whiteSpace = 'normal'
+            arButton.style.maxWidth = '90vw'
+            arButton.style.minWidth = '240px'
+            arButton.style.lineHeight = '1.3'
 
-    arButton.style.position = 'fixed'
-    arButton.style.left = '50%'
-    arButton.style.top = '50%'
-    arButton.style.transform = 'translate(-50%, -50%)'
-    arButton.style.fontFamily = 'Arial, sans-serif'
-    arButton.style.textAlign = 'center'
-    arButton.style.zIndex = '999'
-    arButton.style.whiteSpace = 'normal'
-    arButton.style.maxWidth = '90vw'
-    arButton.style.lineHeight = '1.4'
-    arButton.style.boxSizing = 'border-box'
+            document.body.appendChild(arButton)
 
-    if (isProbablyInfoMessage) {
-        arButton.style.minWidth = '300px'
-        arButton.style.padding = '22px 26px'
-        arButton.style.fontSize = '22px'
-        arButton.style.fontWeight = '700'
-        arButton.style.borderRadius = '18px'
-        arButton.style.border = '2px solid rgba(255,255,255,0.25)'
-        arButton.style.background = 'rgba(20,20,20,0.88)'
-        arButton.style.color = '#fff'
-        arButton.style.boxShadow = '0 12px 40px rgba(0,0,0,0.5)'
-    } else {
-        arButton.style.minWidth = '260px'
-        arButton.style.padding = '20px 32px'
-        arButton.style.fontSize = '24px'
-        arButton.style.fontWeight = '800'
-        arButton.style.borderRadius = '18px'
-        arButton.style.border = '2px solid rgba(255,255,255,0.95)'
-        arButton.style.background = 'rgba(255,255,255,0.96)'
-        arButton.style.color = '#111'
-        arButton.style.boxShadow = '0 12px 40px rgba(0,0,0,0.45)'
-        arButton.style.cursor = 'pointer'
-        arButton.style.letterSpacing = '0.5px'
-    }
+            controller = renderer.xr.getController(0)
+            controller.addEventListener('select', onSelect)
+            scene.add(controller)
 
-    document.body.appendChild(arButton)
+            reticle = new THREE.Mesh(
+                new THREE.RingGeometry(0.15, 0.2, 32).rotateX(-Math.PI / 2),
+                new THREE.MeshBasicMaterial()
+            )
+            reticle.matrixAutoUpdate = false
+            reticle.visible = false
+            scene.add(reticle)
 
-    controller = renderer.xr.getController(0)
-    controller.addEventListener('select', onSelect)
-    scene.add(controller)
+            loader.load(
+                './models/CatCastlePink.glb',
+                (gltf) => {
+                    catModel = gltf.scene
+                    console.log('Модель загружена')
+                },
+                undefined,
+                (error) => {
+                    console.error('Ошибка загрузки модели:', error)
+                }
+            )
 
-    reticle = new THREE.Mesh(
-        new THREE.RingGeometry(0.15, 0.2, 32).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial()
-    )
-    reticle.matrixAutoUpdate = false
-    reticle.visible = false
-    scene.add(reticle)
-
-    loader.load(
-        './models/CatCastlePink.glb',
-        (gltf) => {
-            catModel = gltf.scene
-            console.log('Модель загружена')
-        },
-        undefined,
-        (error) => {
-            console.error('Ошибка загрузки модели:', error)
+            window.addEventListener('resize', onWindowResize)
         }
-    )
 
-    window.addEventListener('resize', onWindowResize)
-}
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight
+            camera.updateProjectionMatrix()
+            renderer.setSize(window.innerWidth, window.innerHeight)
+        }
+
+        function onSelect() {
+            if (!reticle.visible || !catModel) return
+
+            const model = catModel.clone(true)
+
+            reticle.matrix.decompose(model.position, model.quaternion, model.scale)
+            model.scale.set(0.1, 0.1, 0.1)
+
+            scene.add(model)
+        }
+
+        function render(timestamp, frame) {
+            if (frame) {
+                const session = renderer.xr.getSession()
+                const referenceSpace = renderer.xr.getReferenceSpace()
+
+                if (!hitTestSourceRequested) {
+                    session.requestReferenceSpace('viewer').then((space) => {
+                        session.requestHitTestSource({ space }).then((source) => {
+                            hitTestSource = source
+                        })
+                    })
+
+                    session.addEventListener('end', () => {
+                        hitTestSourceRequested = false
+                        hitTestSource = null
+                    })
+
+                    hitTestSourceRequested = true
+                }
+
+                if (hitTestSource) {
+                    const hitTestResults = frame.getHitTestResults(hitTestSource)
+
+                    if (hitTestResults.length) {
+                        const hit = hitTestResults[0]
+                        reticle.visible = true
+                        reticle.matrix.fromArray(hit.getPose(referenceSpace).transform.matrix)
+                    } else {
+                        reticle.visible = false
+                    }
+                }
+            }
+
+            renderer.render(scene, camera)
+        }
     </script>
 
 </body>
