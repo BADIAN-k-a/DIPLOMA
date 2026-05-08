@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>AR Cube</title>
+    <title>AR Cat Castle</title>
 </head>
 
 <body>
@@ -21,6 +21,7 @@
     <script type="module">
         import * as THREE from 'three'
         import { ARButton } from 'three/addons/webxr/ARButton.js'
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
         let camera, scene, renderer
         let controller
@@ -28,6 +29,9 @@
 
         let hitTestSource = null
         let hitTestSourceRequested = false
+
+        let catModel = null
+        const loader = new GLTFLoader()
 
         init()
 
@@ -57,18 +61,40 @@
             reticle.matrixAutoUpdate = false
             reticle.visible = false
             scene.add(reticle)
+
+            // Загружаем вашу модель
+            loader.load(
+                './models/CatCastlePink.glb',
+                (gltf) => {
+                    catModel = gltf.scene
+                    console.log('Модель загружена')
+                },
+                undefined,
+                (error) => {
+                    console.error('Ошибка загрузки модели:', error)
+                }
+            )
+
+            window.addEventListener('resize', onWindowResize)
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight
+            camera.updateProjectionMatrix()
+            renderer.setSize(window.innerWidth, window.innerHeight)
         }
 
         function onSelect() {
-            if (!reticle.visible) return
+            if (!reticle.visible || !catModel) return
 
-            const geometry = new THREE.BoxGeometry(0.2, 0.2, 0.2)
-            const material = new THREE.MeshStandardMaterial({ color: 0x888888 })
-            const cube = new THREE.Mesh(geometry, material)
+            const model = catModel.clone(true)
 
-            reticle.matrix.decompose(cube.position, cube.quaternion, cube.scale)
+            reticle.matrix.decompose(model.position, model.quaternion, model.scale)
 
-            scene.add(cube)
+            // Подберите масштаб под вашу модель
+            model.scale.set(0.1, 0.1, 0.1)
+
+            scene.add(model)
         }
 
         function render(timestamp, frame) {
